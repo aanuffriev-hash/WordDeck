@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>WordDeck — Английские карточки</title>
+
+  <!-- iOS / PWA meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="WordDeck">
+  <meta name="theme-color" content="#4f46e5">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-inner">
+        <div class="header-left">
+          <button id="back-btn" class="icon-btn hidden" type="button" aria-label="Назад">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div>
+            <h1 id="header-title" class="header-title">WordDeck</h1>
+            <p id="header-subtitle" class="header-subtitle">Блоки английских слов</p>
+          </div>
+        </div>
+        <div class="header-actions" id="header-actions"></div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="main-content">
+      <!-- TAB 1: DECKS -->
+      <section id="view-decks" class="view active">
+        <div class="stats-strip" id="global-stats"></div>
+
+        <div class="search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="global-search-input" type="search" placeholder="Поиск слова или перевода по всем блокам..." autocomplete="off" autocorrect="off" autocapitalize="off">
+          <button id="global-search-clear" class="clear-input-btn hidden" type="button" aria-label="Очистить">✕</button>
+        </div>
+
+        <div id="global-search-results" class="hidden"></div>
+
+        <div id="decks-section">
+          <div class="section-row">
+            <h2 class="section-title">Мои блоки слов</h2>
+            <button id="new-deck-btn" class="btn btn-primary btn-sm" type="button">+ Новый блок</button>
+          </div>
+          <div id="decks-list" class="decks-list"></div>
+        </div>
+      </section>
+
+      <!-- DECK DETAIL VIEW (overlay inside main) -->
+      <section id="view-deck-detail" class="view">
+        <div id="deck-hero" class="deck-hero"></div>
+
+        <div class="study-launch-bar" id="deck-study-actions"></div>
+
+        <div class="filter-toolbar">
+          <div class="search-box compact">
+            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input id="deck-search-input" type="search" placeholder="Фильтр внутри блока..." autocomplete="off" autocorrect="off" autocapitalize="off">
+          </div>
+          <div class="segmented-pills" id="deck-status-pills">
+            <button class="pill active" data-filter="all" type="button">Все</button>
+            <button class="pill" data-filter="unlearned" type="button">Учить</button>
+            <button class="pill" data-filter="known" type="button">Выучено</button>
+          </div>
+          <div id="deck-tag-chips" class="tag-chips-scroll hidden"></div>
+        </div>
+
+        <div id="deck-cards-list" class="cards-list"></div>
+      </section>
+
+      <!-- TAB 2: QUICK ADD -->
+      <section id="view-add" class="view">
+        <div class="mode-switcher">
+          <button id="add-mode-single-btn" class="mode-tab active" type="button">Одно слово</button>
+          <button id="add-mode-batch-btn" class="mode-tab" type="button">Вставить списком</button>
+        </div>
+
+        <!-- Single Card Form -->
+        <form id="single-card-form" class="card-form">
+          <div class="form-group">
+            <label for="add-deck-select">Блок слов</label>
+            <div class="inline-row">
+              <select id="add-deck-select" required></select>
+              <button id="quick-new-deck-btn" class="btn btn-secondary btn-sm" type="button">+ Блок</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="add-word">Слово или фраза (EN) <span class="req">*</span></label>
+            <input id="add-word" type="text" placeholder="например: break the ice" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="true" lang="en">
+          </div>
+
+          <div class="form-group">
+            <label for="add-translation">Перевод (RU) <span class="req">*</span></label>
+            <input id="add-translation" type="text" placeholder="например: разрядить обстановку" required autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="add-transcription">Транскрипция <span class="opt">(необязательно)</span></label>
+            <input id="add-transcription" type="text" placeholder="например: /breɪk ði aɪs/" autocomplete="off" autocorrect="off" autocapitalize="off">
+          </div>
+
+          <div class="form-group">
+            <label for="add-example-1">Пример 1 (EN) <span class="opt">(с озвучкой на обороте)</span></label>
+            <textarea id="add-example-1" rows="2" placeholder="He told a joke to break the ice at the meeting." lang="en"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="add-example-2">Пример 2 (EN) <span class="opt">(необязательно)</span></label>
+            <textarea id="add-example-2" rows="2" placeholder="Playing a quick game helps break the ice." lang="en"></textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="add-tags">Теги <span class="opt">(через запятую)</span></label>
+              <input id="add-tags" type="text" placeholder="идиома, работа" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="add-note">Заметка <span class="opt">(контекст)</span></label>
+              <input id="add-note" type="text" placeholder="неформальный стиль" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="form-actions sticky-actions">
+            <button id="save-and-more-btn" class="btn btn-primary btn-block" type="submit">Сохранить и добавить ещё</button>
+            <button id="save-and-open-btn" class="btn btn-secondary btn-block" type="button">Сохранить и перейти в блок</button>
+          </div>
+        </form>
+
+        <!-- Batch Import Form -->
+        <div id="batch-import-panel" class="card-form hidden">
+          <div class="form-group">
+            <label for="batch-deck-select">Куда добавить карточки</label>
+            <select id="batch-deck-select"></select>
+          </div>
+
+          <div class="helper-card">
+            <div class="helper-title">Форматы вставки (по 1 карточке на строку)</div>
+            <p class="helper-text">
+              • Простой: <code>слово — перевод</code> (или <code>-</code>, <code>=</code>, Tab)<br>
+              • Расширенный через <code>|</code>:<br>
+              <code>слово | перевод | транскрипция | пример 1 ; пример 2 | заметка | тег1, тег2</code>
+            </p>
+            <button id="insert-sample-batch-btn" class="btn-link" type="button">Вставить пример текста</button>
+          </div>
+
+          <div class="form-group">
+            <label for="batch-textarea">Список слов</label>
+            <textarea id="batch-textarea" rows="8" placeholder="take off — взлетать, снимать&#10;figure out | разобраться, понять | /ˈfɪɡər aʊt/ | I need to figure this out. ; Can you figure out why it failed? | фразовый глагол | работа, глагол"></textarea>
+          </div>
+
+          <div id="batch-preview" class="batch-preview hidden"></div>
+
+          <button id="batch-import-submit-btn" class="btn btn-primary btn-block" type="button" disabled>Импортировать карточки (0)</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTINGS & BACKUP -->
+      <section id="view-settings" class="view">
+        <div class="settings-group">
+          <h2 class="settings-heading">Озвучка произношения (iPhone / Safari)</h2>
+          <div class="settings-card">
+            <div class="setting-item">
+              <label for="setting-accent">Акцент по умолчанию</label>
+              <select id="setting-accent">
+                <option value="en-US">Американский (en-US)</option>
+                <option value="en-GB">Британский (en-GB)</option>
+              </select>
+            </div>
+            <div class="setting-item">
+              <label for="setting-voice">Голос устройства</label>
+              <select id="setting-voice">
+                <option value="">Автовыбор по акценту</option>
+              </select>
+            </div>
+            <div class="setting-item">
+              <label for="setting-rate">Скорость речи</label>
+              <select id="setting-rate">
+                <option value="0.75">Медленно (0.75x)</option>
+                <option value="0.95">Обычная (0.95x)</option>
+                <option value="1.1">Быстрее (1.1x)</option>
+              </select>
+            </div>
+            <div class="setting-item row-between">
+              <div>
+                <div class="setting-label">Авто-озвучка карточки</div>
+                <div class="setting-desc">Произносить английское слово при переходе к следующей карточке</div>
+              </div>
+              <label class="switch">
+                <input id="setting-autospeak" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-footer">
+              <button id="test-voice-btn" class="btn btn-secondary btn-block" type="button">🔊 Проверить произношение</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h2 class="settings-heading">Внешний вид</h2>
+          <div class="settings-card">
+            <div class="setting-item">
+              <label for="setting-theme">Тема</label>
+              <select id="setting-theme">
+                <option value="auto">Как в системе (iOS)</option>
+                <option value="light">Светлая</option>
+                <option value="dark">Тёмная</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h2 class="settings-heading">Резервная копия и перенос</h2>
+          <div class="settings-card">
+            <p class="settings-note">
+              Все слова хранятся автономно в памяти вашего iPhone. Периодически сохраняйте JSON-копию в «Файлы» или iCloud Drive, чтобы не потерять словарь при очистке браузера или смене телефона.
+            </p>
+            <div class="backup-buttons">
+              <button id="export-json-btn" class="btn btn-primary btn-block" type="button">Скачать полную копию (JSON)</button>
+              <button id="import-json-btn" class="btn btn-secondary btn-block" type="button">Восстановить из JSON</button>
+              <input id="import-json-file" type="file" accept=".json,application/json" class="hidden">
+              <button id="export-csv-btn" class="btn btn-outline btn-block" type="button">Экспорт в CSV (для Quizlet / Excel)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h2 class="settings-heading">Как установить на экран iPhone</h2>
+          <div class="settings-card install-guide">
+            <ol>
+              <li>Откройте приложение в браузере <strong>Safari</strong> по HTTPS-ссылке (например, после загрузки на Netlify Drop или GitHub Pages).</li>
+              <li>Нажмите внизу кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх).</li>
+              <li>Выберите пункт <strong>«На экран „Домой“»</strong> → <strong>«Добавить»</strong>.</li>
+              <li>После этого иконка появится на рабочем столе, а приложение будет открываться на весь экран и работать даже без интернета.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Навигация">
+      <button class="nav-item active" data-tab="decks" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 20h10"/></svg>
+        <span>Блоки</span>
+      </button>
+      <button class="nav-item" data-tab="add" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <span>Добавить</span>
+      </button>
+      <button class="nav-item" data-tab="settings" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Настройки</span>
+      </button>
+    </nav>
+
+    <!-- FULLSCREEN STUDY OVERLAY -->
+    <div id="study-overlay" class="study-overlay hidden" aria-hidden="true">
+      <div class="study-top">
+        <button id="study-close-btn" class="icon-btn" type="button" aria-label="Закрыть">✕</button>
+        <div class="study-meta">
+          <div id="study-deck-title" class="study-deck-title">Блок</div>
+          <div id="study-counter" class="study-counter">1 / 10</div>
+        </div>
+        <button id="study-shuffle-btn" class="icon-btn" type="button" title="Перемешать" aria-label="Перемешать">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </button>
+      </div>
+
+      <div class="study-progress-track">
+        <div id="study-progress-fill" class="study-progress-fill"></div>
+      </div>
+
+      <div id="study-controls-bar" class="study-controls-bar">
+        <button id="study-direction-btn" class="chip-btn" type="button">EN → RU</button>
+        <button id="study-autospeak-btn" class="chip-btn" type="button">🔊 Автозвук: Выкл</button>
+      </div>
+
+      <div id="study-stage" class="study-stage">
+        <div id="flashcard-wrapper" class="flashcard-wrapper">
+          <div id="swipe-badge-left" class="swipe-badge left">↻ Повторить</div>
+          <div id="swipe-badge-right" class="swipe-badge right">✓ Знаю</div>
+          <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Перевернуть карточку">
+            <div id="card-face-front" class="card-face card-front"></div>
+            <div id="card-face-back" class="card-face card-back"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="study-bottom-actions" class="study-bottom-actions"></div>
+
+      <!-- Session Complete View -->
+      <div id="study-summary" class="study-summary hidden"></div>
+    </div>
+
+    <!-- MODAL SHEET (Create/Edit Deck, Edit Card, JSON Import mode) -->
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <div class="modal-sheet" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3 id="modal-title" class="modal-title">Заголовок</h3>
+          <button id="modal-close-btn" class="icon-btn" type="button" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
